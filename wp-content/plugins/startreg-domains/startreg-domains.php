@@ -21,8 +21,11 @@ define('STARTREG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('STARTREG_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('STARTREG_PLUGIN_FILE', __FILE__);
 
-// Load environment variables
-require_once __DIR__ . '/../../../.env.php';
+// Load environment variables (if available)
+$env_file = __DIR__ . '/../../../.env.php';
+if (file_exists($env_file)) {
+    require_once $env_file;
+}
 
 /**
  * Main plugin class
@@ -57,6 +60,9 @@ class StarReg_Domains {
         require_once STARTREG_PLUGIN_DIR . 'includes/class-resellerclub-api.php';
         require_once STARTREG_PLUGIN_DIR . 'includes/class-domain-checker.php';
         require_once STARTREG_PLUGIN_DIR . 'includes/class-woocommerce-integration.php';
+        require_once STARTREG_PLUGIN_DIR . 'includes/class-post-type.php';
+        require_once STARTREG_PLUGIN_DIR . 'includes/class-import.php';
+        require_once STARTREG_PLUGIN_DIR . 'includes/class-sync.php';
 
         // Admin classes
         if (is_admin()) {
@@ -66,6 +72,7 @@ class StarReg_Domains {
 
         // Public classes
         require_once STARTREG_PLUGIN_DIR . 'public/shortcodes.php';
+        require_once STARTREG_PLUGIN_DIR . 'public/shortcodes-products.php';
         require_once STARTREG_PLUGIN_DIR . 'public/ajax-handlers.php';
     }
 
@@ -76,6 +83,12 @@ class StarReg_Domains {
         // Activation/Deactivation
         register_activation_hook(STARTREG_PLUGIN_FILE, array($this, 'activate'));
         register_deactivation_hook(STARTREG_PLUGIN_FILE, array($this, 'deactivate'));
+
+        // Register CPT and taxonomy
+        StarReg_Post_Type::init();
+
+        // Auto-sync products
+        StarReg_Sync::init();
 
         // Enqueue scripts and styles
         add_action('wp_enqueue_scripts', array($this, 'enqueue_public_assets'));

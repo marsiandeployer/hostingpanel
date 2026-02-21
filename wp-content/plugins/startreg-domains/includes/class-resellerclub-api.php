@@ -21,6 +21,12 @@ class StarReg_ResellerClub_API {
         $this->api_key = defined('RESELLERCLUB_API_KEY') ? RESELLERCLUB_API_KEY : get_option('startreg_api_key');
         $this->reseller_id = defined('RESELLERCLUB_RESELLER_ID') ? RESELLERCLUB_RESELLER_ID : get_option('startreg_reseller_id');
         $this->cache_duration = get_option('startreg_cache_duration', 300);
+
+        // Test mode uses test API URL
+        $test_mode = get_option('startreg_test_mode', 0);
+        if ($test_mode) {
+            $this->api_url = 'https://test.httpapi.com/api/';
+        }
     }
 
     /**
@@ -242,6 +248,167 @@ class StarReg_ResellerClub_API {
         return array(
             'sld' => $sld,
             'tld' => $tld,
+        );
+    }
+
+    /**
+     * Get customer pricing for all product categories
+     */
+    public function get_customer_pricing() {
+        $cache_key = 'startreg_customer_pricing';
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        $result = $this->make_request('products/customer-price.json');
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $response = array(
+            'success' => true,
+            'data' => $result['data'],
+        );
+
+        // Cache for 4 hours
+        set_transient($cache_key, $response, 4 * HOUR_IN_SECONDS);
+
+        return $response;
+    }
+
+    /**
+     * Get reseller pricing
+     */
+    public function get_reseller_pricing() {
+        $cache_key = 'startreg_reseller_pricing';
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        $result = $this->make_request('products/reseller-price.json');
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $response = array(
+            'success' => true,
+            'data' => $result['data'],
+        );
+
+        set_transient($cache_key, $response, 4 * HOUR_IN_SECONDS);
+
+        return $response;
+    }
+
+    /**
+     * Get promo pricing
+     */
+    public function get_promo_pricing() {
+        $cache_key = 'startreg_promo_pricing';
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        $result = $this->make_request('products/promo-price.json');
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $response = array(
+            'success' => true,
+            'data' => $result['data'],
+        );
+
+        set_transient($cache_key, $response, 4 * HOUR_IN_SECONDS);
+
+        return $response;
+    }
+
+    /**
+     * Get product category keys mapping
+     * Returns mapping of product categories to their keys
+     */
+    public function get_category_keys_mapping() {
+        $cache_key = 'startreg_category_mapping';
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        $result = $this->make_request('products/category-keys-mapping.json');
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $response = array(
+            'success' => true,
+            'data' => $result['data'],
+        );
+
+        set_transient($cache_key, $response, WEEK_IN_SECONDS);
+
+        return $response;
+    }
+
+    /**
+     * Get plan details for a specific product
+     */
+    public function get_plan_details($product_key) {
+        $cache_key = 'startreg_plan_' . md5($product_key);
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        $result = $this->make_request('products/details.json', array(
+            'product-key' => $product_key,
+        ));
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $response = array(
+            'success' => true,
+            'data' => $result['data'],
+        );
+
+        set_transient($cache_key, $response, DAY_IN_SECONDS);
+
+        return $response;
+    }
+
+    /**
+     * Clear all cached data
+     */
+    public function clear_cache() {
+        global $wpdb;
+
+        $wpdb->query(
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_startreg_%' OR option_name LIKE '_transient_timeout_startreg_%'"
+        );
+
+        return array('success' => true);
+    }
+
+    /**
+     * Test API connection
+     */
+    public function test_connection() {
+        $result = $this->make_request('products/customer-price.json');
+
+        return array(
+            'success' => $result['success'],
+            'message' => $result['success'] ? 'Подключение успешно' : ($result['error'] ?? 'Ошибка подключения'),
+            'reseller_id' => $this->reseller_id,
+            'api_url' => $this->api_url,
         );
     }
 

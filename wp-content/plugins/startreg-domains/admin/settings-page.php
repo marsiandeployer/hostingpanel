@@ -14,6 +14,8 @@ function startreg_register_settings() {
     register_setting('startreg_settings', 'startreg_api_key');
     register_setting('startreg_settings', 'startreg_reseller_id');
     register_setting('startreg_settings', 'startreg_cache_duration');
+    register_setting('startreg_settings', 'startreg_test_mode');
+    register_setting('startreg_settings', 'startreg_sync_ttl');
 }
 add_action('admin_init', 'startreg_register_settings');
 
@@ -27,6 +29,8 @@ function startreg_settings_page() {
         update_option('startreg_api_key', sanitize_text_field($_POST['api_key']));
         update_option('startreg_reseller_id', sanitize_text_field($_POST['reseller_id']));
         update_option('startreg_cache_duration', intval($_POST['cache_duration']));
+        update_option('startreg_test_mode', isset($_POST['test_mode']) ? 1 : 0);
+        update_option('startreg_sync_ttl', intval($_POST['sync_ttl']));
 
         echo '<div class="notice notice-success"><p>Настройки сохранены</p></div>';
     }
@@ -34,6 +38,8 @@ function startreg_settings_page() {
     $api_key = get_option('startreg_api_key', '');
     $reseller_id = get_option('startreg_reseller_id', '');
     $cache_duration = get_option('startreg_cache_duration', 300);
+    $test_mode = get_option('startreg_test_mode', 0);
+    $sync_ttl = get_option('startreg_sync_ttl', 14400);
     ?>
     <div class="wrap">
         <h1>Настройки StarReg Domains</h1>
@@ -85,6 +91,41 @@ function startreg_settings_page() {
                                class="small-text">
                         <p class="description">
                             Время кэширования результатов проверки доменов (рекомендуется 300 секунд)
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row">
+                        <label for="sync_ttl">Интервал автосинхронизации (секунды)</label>
+                    </th>
+                    <td>
+                        <input type="number"
+                               name="sync_ttl"
+                               id="sync_ttl"
+                               value="<?php echo esc_attr($sync_ttl); ?>"
+                               class="small-text">
+                        <p class="description">
+                            Интервал автоматической синхронизации каталога продуктов (по умолчанию 14400 = 4 часа)
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row">
+                        <label for="test_mode">Тестовый режим</label>
+                    </th>
+                    <td>
+                        <label>
+                            <input type="checkbox"
+                                   name="test_mode"
+                                   id="test_mode"
+                                   value="1"
+                                   <?php checked($test_mode, 1); ?>>
+                            Использовать тестовый API (test.httpapi.com)
+                        </label>
+                        <p class="description">
+                            Включите для тестирования. Используйте креды Demo-аккаунта ResellerClub.
                         </p>
                     </td>
                 </tr>
