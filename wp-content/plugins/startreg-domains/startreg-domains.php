@@ -63,6 +63,8 @@ class StarReg_Domains {
         require_once STARTREG_PLUGIN_DIR . 'includes/class-post-type.php';
         require_once STARTREG_PLUGIN_DIR . 'includes/class-import.php';
         require_once STARTREG_PLUGIN_DIR . 'includes/class-sync.php';
+        require_once STARTREG_PLUGIN_DIR . 'includes/class-billing.php';
+        require_once STARTREG_PLUGIN_DIR . 'includes/class-client-area.php';
 
         // Admin classes
         if (is_admin()) {
@@ -89,6 +91,7 @@ class StarReg_Domains {
 
         // Auto-sync products
         StarReg_Sync::init();
+        StarReg_Client_Area::init();
 
         // Enqueue scripts and styles
         add_action('wp_enqueue_scripts', array($this, 'enqueue_public_assets'));
@@ -127,7 +130,8 @@ class StarReg_Domains {
         // Set default options
         add_option('startreg_api_key', '');
         add_option('startreg_reseller_id', '');
-        add_option('startreg_cache_duration', 300); // 5 minutes
+        add_option('startreg_cache_duration', 300);
+        StarReg_Billing::install_tables(); // 5 minutes
 
         // Flush rewrite rules
         flush_rewrite_rules();
@@ -145,6 +149,8 @@ class StarReg_Domains {
      */
     public function enqueue_public_assets() {
         // CSS
+        wp_enqueue_style('startreg-clientarea', STARTREG_PLUGIN_URL . 'assets/css/clientarea.css', array(), STARTREG_VERSION);
+
         wp_enqueue_style(
             'startreg-public',
             STARTREG_PLUGIN_URL . 'assets/css/public.css',
